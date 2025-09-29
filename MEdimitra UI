@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MediMitra — Prototype</title>
+<style>
+  :root{
+    --bg:#f6f8fb;
+    --card:#ffffff;
+    --primary:#0f6ef6;
+    --muted:#7b8794;
+    --success:#2bb673;
+    --warning:#f1b90b;
+    --danger:#e14d4d;
+    --glass: rgba(255,255,255,0.9);
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+  body{margin:0;background:linear-gradient(180deg,#f6f8fb 0%, #eef4ff 100%);min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+  .app{width:420px;max-width:100%;height:880px;background:transparent;padding:18px;display:flex;flex-direction:column;gap:12px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:6px 6px;}
+  .logo{display:flex;align-items:center;gap:8px}
+  .logo img{width:36px;height:36px;border-radius:8px}
+  .title{font-weight:700;color:#0a3a66}
+  .lang-select{padding:6px 8px;border-radius:8px;background:var(--card);box-shadow:0 2px 6px rgba(12,28,60,0.06);border:1px solid rgba(15,110,246,0.06)}
+  .card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(12,28,60,0.06);transition:transform .25s ease,box-shadow .25s ease;overflow:hidden}
+  .big-card{display:flex;flex-direction:column;gap:10px}
+  .big-card .row{display:flex;align-items:center;justify-content:space-between}
+  .feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .feature{background:var(--card);border-radius:12px;padding:14px;min-height:78px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;justify-content:center;cursor:pointer;transition:transform .18s ease, box-shadow .18s ease}
+  .feature:active{transform:scale(.99)}
+  .feature:hover{box-shadow:0 6px 18px rgba(12,28,60,0.06);transform:translateY(-4px)}
+  .feature .icon{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--primary),#7fb9ff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  .feature h4{margin:0;font-size:15px}
+  .feature p{margin:0;color:var(--muted);font-size:12px}
+  nav.bottom-nav{position:sticky;bottom:8px;display:flex;gap:10px;justify-content:space-between;padding:10px;background:transparent;}
+  .nav-btn{flex:1;background:var(--card);padding:10px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(12,28,60,0.05);cursor:pointer}
+  .nav-btn .name{font-size:12px;color:var(--muted)}
+  .badge{background:var(--danger);color:white;padding:4px 8px;border-radius:999px;font-size:12px;position:relative;top:-8px;left:8px}
+  .muted{color:var(--muted);font-size:13px}
+  .login-switch{display:flex;gap:8px}
+  .pill{padding:8px 10px;border-radius:999px;background:var(--glass);border:1px solid rgba(12,28,60,0.03);cursor:pointer}
+  /* staff dashboard */
+  .dashboard{display:flex;flex-direction:column;gap:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #eef2f6;font-size:14px}
+  .tag{display:inline-block;padding:6px 8px;border-radius:8px;font-weight:600;color:white;font-size:12px}
+  .tag.ok{background:var(--success)}
+  .tag.obs{background:var(--warning)}
+  .tag.danger{background:var(--danger)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 12px;border-radius:10px;background:var(--primary);color:white;border:none;cursor:pointer;box-shadow:0 6px 18px rgba(15,110,246,0.12);transition:transform .12s ease}
+  .btn:active{transform:scale(.98)}
+  .ghost{background:transparent;border:1px solid rgba(12,28,60,0.06);color:var(--muted)}
+  .small{font-size:13px;padding:6px 8px}
+  /* card animation */
+  .animate-in{opacity:0;transform:translateY(18px);animation:slideIn .45s ease forwards}
+  @keyframes slideIn{to{opacity:1;transform:translateY(0)}}
+  /* mobile sized view */
+  @media (max-width:430px){ .app{height:100vh;padding:12px} .feature{min-height:86px}}
+  /* modal */
+  .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,18,40,0.3);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .modal.show{opacity:1;pointer-events:all}
+  .modal .panel{background:var(--card);max-width:520px;border-radius:12px;padding:16px;width:92%}
+  /* simple QR placeholder */
+  .qr{width:88px;height:88px;background:linear-gradient(180deg,#fff,#f3f7ff);display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px dashed #e6eefc}
+  /* icons */
+  .ico{font-weight:700;color:#fff}
+  /* form */
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type="text"],input[type="password"],select,textarea{padding:10px;border-radius:10px;border:1px solid #e6eefc;background:#fff;width:100%}
+  .flex{display:flex;gap:8px;align-items:center}
+  .hint{font-size:12px;color:#9aa3ae}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- TOP -->
+  <div class="topbar">
+    <div class="logo">
+      <img src="https://cdn-icons-png.flaticon.com/512/2921/2921222.png" alt="logo">
+      <div>
+        <div class="title" id="appName">MediMitra</div>
+        <div class="muted" id="today">Today, 13 Dec 2023</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="login-switch">
+        <div class="pill" id="migrantViewBtn">Migrant</div>
+        <div class="pill" id="staffViewBtn">Medical Staff</div>
+      </div>
+      <select id="lang" class="lang-select" aria-label="Language selector">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+        <option value="te">తెలుగు</option>
+        <option value="ml">മലയാളം</option>
+        <option value="kn">ಕನ್ನಡ</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div id="mainContent" style="display:flex;flex-direction:column;gap:12px;flex:1;overflow:auto;padding-bottom:20px;">
+    <!-- Greeting + report/scan -->
+    <div class="card big-card animate-in">
+      <div class="row">
+        <div>
+          <div style="font-weight:700;font-size:16px" id="welcome">Welcome</div>
+          <div class="muted" id="subWelcome">Your health at a glance</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="qr" id="myQR">My QR</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap">
+        <div style="flex:1;min-width:160px" class="card feature animate-in" onclick="openReport()">
+          <div class="flex" style="gap:10px">
+            <div class="icon" style="background:linear-gradient(135deg,#10b981,#60f5a3)">🌡</div>
+            <div style="flex:1"><h4 id="report">Report Health</h4><p id="lastRecord">Last Record: -</p></div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:160px" class="card feature animate-in" onclick="openScan()">
+          <div class="flex"><div class="icon" style="background:linear-gradient(135deg,#0f6ef6,#7fb9ff)">🔍</div>
+          <div style="flex:1"><h4 id="scan">Scan QR</h4><p id="lastScan">Last Scanned: -</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature grid -->
+    <div class="feature-grid">
+      <div class="feature animate-in" onclick="openSnapSafe()">
+        <div class="icon" style="background:linear-gradient(135deg,#ff7a59,#ffb199)">⚠</div>
+        <h4 id="snapsafe">SnapSAFE</h4><p id="snapsafeSub">Report safety issues</p>
+      </div>
+      <div class="feature animate-in" onclick="openFindDoctor()">
+        <div class="icon" style="background:linear-gradient(135deg,#a77bff,#bda9ff)">👩‍⚕</div>
+        <h4 id="findDoctor">Find A Doctor</h4><p id="findDocSub">Nearby clinics & appointments</p>
+      </div>
+
+      <div class="feature animate-in" onclick="openNews()">
+        <div class="icon" style="background:linear-gradient(135deg,#fdc43f,#ffd88f)">📰</div>
+        <h4 id="news">News</h4><p id="newsSub">Health updates</p>
+      </div>
+      <div class="feature animate-in" onclick="openHelplines()">
+        <div class="icon" style="background:linear-gradient(135deg,#4fc3f7,#9fe8ff)">📞</div>
+        <h4 id="helplines">Helplines</h4><p id="helpSub">Emergency contacts</p>
+      </div>
+
+      <div class="feature animate-in" onclick="openRecreation()">
+        <div class="icon" style="background:linear-gradient(135deg,#f879cc,#ffb6e8)">🏡</div>
+        <h4 id="recreation">Recreation Centre</h4><p id="recSub">Local activities</p>
+      </div>
+      <div class="feature animate-in" onclick="openTalk()">
+        <div class="icon" style="background:linear-gradient(135deg,#7dc67c,#b9f2b6)">💬</div>
+        <h4 id="talk">Talk to MediMitra</h4><p id="talkSub">Chat with support</p>
+      </div>
+
+      <div class="feature animate-in" onclick="openInfo()">
+        <div class="icon" style="background:linear-gradient(135deg,#91a7ff,#c8d4ff)">ℹ</div>
+        <h4 id="info">Quick Information</h4><p id="infoSub">Guides & FAQs</p>
+      </div>
+      <div class="feature animate-in" onclick="openVaccination()">
+        <div class="icon" style="background:linear-gradient(135deg,#8e94ff,#c8b9ff)">💉</div>
+        <h4 id="vacc">Vaccination</h4><p id="vaccSub">Records & certificates</p>
+      </div>
+    </div>
+
+    <!-- Voice + Camera -->
+    <div class="card animate-in">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700" id="voiceTitle">Voice Recorder</div>
+          <div class="muted" id="voiceSub">Record your voice for health analysis</div>
+        </div>
+        <div class="controls">
+          <button class="btn small" id="recBtn">Start</button>
+          <button class="ghost small" id="playBtn">Play</button>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label id="photoLabel">Upload Health Photo</label>
+        <input type="file" accept="image/*" id="photoInput">
+      </div>
+    </div>
+
+    <!-- Staff Dashboard (hidden unless staff logged in) -->
+    <div id="staffArea" class="card animate-in" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>
+          <div style="font-weight:700" id="staffTitle">Medical Staff Dashboard</div>
+          <div class="muted" id="staffSub">View & manage migrant health records</div>
+        </div>
+        <div class="controls">
+          <button class="ghost small" onclick="logoutStaff()">Logout</button>
+        </div>
+      </div>
+
+      <div class="dashboard">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="muted" id="manageTitle">Migrant Management</div>
+          <div class="controls"><button class="btn small" onclick="addDummy()">Add Dummy</button></div>
+        </div>
+
+        <table id="migrantTable" aria-label="Migrant list">
+          <thead>
+            <tr><th id="colName">Name</th><th id="colHealth">Health</th><th id="colStatus">Status</th><th id="colActions">Actions</th></tr>
+          </thead>
+          <tbody id="migrantBody">
+            <!-- rows inserted by JS -->
+          </tbody>
+        </table>
+        <div class="hint" style="margin-top:8px" id="staffHint">Only medical staff can change status; migrants see only their own basic info.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <div class="nav-btn" onclick="goHome()"><div>🏠</div><div class="name" id="navHome">Home</div></div>
+    <div class="nav-btn" onclick="openQR()"><div>🔳</div><div class="name" id="navQR">My QR</div></div>
+    <div class="nav-btn" onclick="openNotifications()"><div style="position:relative">🔔 <span class="badge" id="notifBadge">20</span></div><div class="name" id="navNotifs">Notifications</div></div>
+    <div class="nav-btn" onclick="openProfile()"><div>👤</div><div class="name" id="navProfile">Profile</div></div>
+  </nav>
+</div>
+
+<!-- Staff Login Modal -->
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="panel">
+    <h3 id="loginTitle">Medical Staff Login</h3>
+    <p class="muted" id="loginHint">Enter staff credentials to access the management dashboard.</p>
+    <div style="margin-top:10px">
+      <label>Username</label>
+      <input type="text" id="staffUser" placeholder="staff@example.com">
+    </div>
+    <div style="margin-top:8px">
+      <label>Password</label>
+      <input type="password" id="staffPass" placeholder="password">
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="ghost" onclick="closeLogin()">Cancel</button>
+      <button class="btn" onclick="doStaffLogin()">Login</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Simple translation dictionary ---------- */
+const i18n = {
+  en:{
+    appName:'MediMitra',
+    welcome:'Welcome',
+    subWelcome:'Your health at a glance',
+    report:'Report Health', lastRecord:'Last Record: -',
+    scan:'Scan QR', lastScan:'Last Scanned: -',
+    snapsafe:'SnapSAFE', snapsafeSub:'Report safety issues',
+    findDoctor:'Find A Doctor', findDocSub:'Nearby clinics & appointments',
+    news:'News', newsSub:'Health updates',
+    helplines:'Helplines', helpSub:'Emergency contacts',
+    recreation:'Recreation Centre', recSub:'Local activities',
+    talk:'Talk to MediMitra', talkSub:'Chat with support',
+    info:'Quick Information', infoSub:'Guides & FAQs',
+    vacc:'Vaccination', vaccSub:'Records & certificates',
+    voiceTitle:'Voice Recorder', voiceSub:'Record your voice for health analysis',
+    photoLabel:'Upload Health Photo',
+    staffTitle:'Medical Staff Dashboard', staffSub:'View & manage migrant health records',
+    manageTitle:'Migrant Management', staffHint:'Only medical staff can change status; migrants see only their own basic info.',
+    colName:'Name', colHealth:'Health', colStatus:'Status', colActions:'Actions',
+    navHome:'Home', navQR:'My QR', navNotifs:'Notifications', navProfile:'Profile'
+  },
+  hi:{
+    appName:'मे्डीमित्र',
+    welcome:'स्वागत है',
+    subWelcome:'आपका स्वास्थ्य एक नज़र में',
+    report:'स्वास्थ्य रिपोर्ट', lastRecord:'अंतिम रिकॉर्ड: -',
+    scan:'क्यूआर स्कैन', lastScan:'आखिरी स्कैन: -',
+    snapsafe:'स्नैपसेफ', snapsafeSub:'सुरक्षा समस्याएँ रिपोर्ट करें',
+    findDoctor:'डॉक्टर ढूंढें', findDocSub:'नजदीकी क्लिनिक और अपॉइंटमेंट',
+    news:'समाचार', newsSub:'स्वास्थ्य अपडेट',
+    helplines:'हेल्पलाइन', helpSub:'आपातकालीन संपर्क',
+    recreation:'मनोरंजन केंद्र', recSub:'स्थानीय गतिविधियाँ',
+    talk:'मे्डीमित्र से बात करें', talkSub:'सपोर्ट से चैट करें',
+    info:'त्वरित जानकारी', infoSub:'गाइड और FAQs',
+    vacc:'टीकाकरण', vaccSub:'रिकॉर्ड और प्रमाणपत्र',
+    voiceTitle:'वॉइस रिकॉर्डर', voiceSub:'स्वास्थ्य विश्लेषण के लिए आवाज रिकॉर्ड करें',
+    photoLabel:'स्वास्थ्य फोटो अपलोड करें',
+    staffTitle:'मेडिकल स्टाफ डैशबोर्ड', staffSub:'शरणार्थी स्वास्थ्य रिकॉर्ड देखें और प्रबंधित करें',
+    manageTitle:'माइग्रेंट प्रबंधन', staffHint:'केवल मेडिकल स्टाफ स्थिति बदल सकता है; माइग्रेंट केवल अपनी बेसिक जानकारी देखते हैं।',
+    colName:'नाम', colHealth:'स्वास्थ्य', colStatus:'स्थिति', colActions:'क्रियाएं',
+    navHome:'होम', navQR:'माय क्यूआर', navNotifs:'नोटिफ़िकेशन', navProfile:'प्रोफ़ाइल'
+  },
+  ta:{
+    appName:'மெடிMitra',
+    welcome:'வரவேற்பு',
+    subWelcome:'உங்கள் சுகாதாரம் ஒரு பார்வையில்',
+    report:'மருத்துவ அறிக்கை', lastRecord:'இறுதி பதிவேடு: -',
+    scan:'QR ஸ்கேன்', lastScan:'கடைசி ஸ்கேன்: -',
+    snapsafe:'SnapSAFE', snapsafeSub:'பாதுகாப்பு பிரச்சனைகள் அறிவிக்கவும்',
+    findDoctor:'மருத்துவர் தேடு', findDocSub:'சூழ்நிலைய மருத்துவமனைகள்',
+    news:'செய்திகள்', newsSub:'ஆரோக்கிய புதுப்பிப்புகள்',
+    helplines:'ஹெல்ப்லைன்கள்', helpSub:'அவசர தொடர்புகள்',
+    recreation:'விளையாட்டு கிழமை', recSub:'பூர்வ சுகாதார செயல்கள்',
+    talk:'MediMitra-இல் பேசுங்கள்', talkSub:'ஆதரவு உரையாடல்',
+    info:'விரைவு தகவல்', infoSub:'வழிகாட்டல்கள் & FAQs',
+    vacc:'பாராட்டுகள்', vaccSub:'பதிவுகள் & சான்றிதழ்',
+    voiceTitle:'ஒலி பதிவு', voiceSub:'ஆரோக்கிய பகுப்பாய்விற்கு உங்கள் குரல் பதிவு',
+    photoLabel:'ஆரோக்கிய படத்தை பதிவேற்றவும்',
+    staffTitle:'மருத்துவர் டாஷ்போர்டு', staffSub:'வளர்ப்போர்ட் மருத்துவ பதிவுகளை காணவும்',
+    manageTitle:'இழந்தவர் மேலாண்மை', staffHint:'மருத்துவர் மட்டுமே நிலையை மாற்றலாம்; பயனர்கள் தங்கள் மட்டுமே தகவல்களைப் பார்க்கலாம்.',
+    colName:'பெயர்', colHealth:'ஆரோக்கியம்', colStatus:'நிலை', colActions:'செயல்கள்',
+    navHome:'முகப்பு', navQR:'என் QR', navNotifs:'அறிவிப்புக்கள்', navProfile:'சுயவிவரம்'
+  },
+  te:{
+    appName:'మెడిMitra',
+    welcome:'స్వాగతం',
+    subWelcome:'మీ ఆరోగ్యం ఒక చూప glanceలో',
+    report:'ఆరోగ్య నివేదిక', lastRecord:'చివరి రికార్డు: -',
+    scan:'QR స్కాన్', lastScan:'క్రతస్కాన్: -',
+    snapsafe:'SnapSAFE', snapsafeSub:'సురక్షిత సమస్యలను నివేదించండి',
+    findDoctor:'డాక్టర్ కనుగొనండి', findDocSub:'సన్నిహిత క్లినిక్‌లు',
+    news:'సమాచారం', newsSub:'ఆరోగ్య నవీకరణలు',
+    helplines:'హెల్ప్‌లైన్స్', helpSub:'అత్యవసర సంప్రదింపులు',
+    recreation:'मनోరंजन', recSub:'ప్రాంతీయ కార్యకలాపాలు',
+    talk:'MediMitra తో మాట్లాడండి', talkSub:'సపోర్ట్ చాట్',
+    info:'త్వరిత సమాచారం', infoSub:'గైడ్స్ & FAQs',
+    vacc:'టీకా', vaccSub:'రికార్డులు & సర్టిఫికెట్లు',
+    voiceTitle:'వాయిస్ రికార్డర్', voiceSub:'ఆరోగ్య విశ్లేషణ కోసం మీ స్వరం రికార్డు చేయండి',
+    photoLabel:'ఆరోగ్య చిత్రం అప్లోడ్ చేయండి',
+    staffTitle:'మెడికల్ స్టాఫ్ డ్యాష్‌బోర్డు', staffSub:'మైగ్రెంట్ ఆరోగ్య రికార్డులను చూడండి & నిర్వహించండి',
+    manageTitle:'మైగ్రెంట్ నిర్వహణ', staffHint:'కేవలం మెడికల్ స్టాఫ్ స్థితిని మార్చగలరు; మైగ్రెంట్లు వారి బేసిక్ మాత్రమే చూడగలరు.',
+    colName:'పేరు', colHealth:'ఆరోగ్యం', colStatus:'మరియు', colActions:'చర్యలు',
+    navHome:'హోమ్', navQR:'నా QR', navNotifs:'నోటిఫికేషన్స్', navProfile:'ప్రొఫైల్'
+  },
+  ml:{
+    appName:'മെഡിMitra',
+    welcome:'സ്വാഗതം',
+    subWelcome:'നിങ്ങളുടെ ആരോഗ്യം ഒരുനോട്ടത്തിൽ',
+    report:'ാരോഗ്യ റിപ്പോർട്ട്', lastRecord:'അന്തിമ രേഖ: -',
+    scan:'QR സ്‌കാൻ', lastScan:'അവസാന സ്കാൻ: -',
+    snapsafe:'SnapSAFE', snapsafeSub:'സുരക്ഷാ പ്രശ്നങ്ങൾ റിപ്പോർട്ട് ചെയ്യുക',
+    findDoctor:'ഡോക്ടറെ കണ്ടെത്തുക', findDocSub:'സമീപത്തുള്ള ക്ലിനിക്കുകൾ',
+    news:'വാർത്തകൾ', newsSub:'ആരോഗ്യ അപ്ഡേറ്റ്',
+    helplines:'ഹെൽപ്‌ലൈനുകൾ', helpSub:'അപകട ബന്ധങ്ങൾ',
+    recreation:'വിനോദ കേന്ദ്രം', recSub:'പ്രാദേശിക പ്രവർത്തനങ്ങൾ',
+    talk:'MediMitra-യോട് സംസാരിക്കുക', talkSub:'സഹായം ചാറ്റ്',
+    info:'ശക്തമായ വിവരങ്ങൾ', infoSub:'ഗൈഡുകൾ & FAQs',
+    vacc:'വാക്‌സിനേഷൻ', vaccSub:'രേഖകളും സര്‍ട്ടിഫിക്കേറ്റുകളും',
+    voiceTitle:'വോയ്സ് റെക്കോർഡർ', voiceSub:'ആരോഗ്യ വിശകലനത്തിന് നിങ്ങളുടെ ശബ്ദം റെക്കോർഡ് ചെയ്യുക',
+    photoLabel:'ആരോഗ്യ ചിത്രം അപ്‌ലോഡ് ചെയ്യുക',
+    staffTitle:'മെഡിക്കൽ സ്റ്റാഫ് ഡാഷ്ബോർഡ്', staffSub:'രോഗികളുടെയും രേഖകളെയും കാണുക',
+    manageTitle:'മൈഗ്രന്റ് മാനേജ്മെന്റ്', staffHint:'മത്സ്യസ്ഥിതി മാറ്റാൻ മാത്രം സ്റ്റാഫിന് അനുവാദമുണ്ട്; യൂസറുകൾ അവരുടെ മാത്രം കാണും.',
+    colName:'പേര്', colHealth:'ആരോഗ്യം', colStatus:'നില', colActions:'പ്രവർത്തനങ്ങൾ',
+    navHome:'ഹോം', navQR:'എന്റെ QR', navNotifs:'അറിയിപ്പുകൾ', navProfile:'പ്രൊഫൈൽ'
+  },
+  kn:{
+    appName:'ಮೆಡಿಯಮಿತ್ರ',
+    welcome:'ಸ್ವಾಗತ',
+    subWelcome:'ನಿಮ್ಮ ಆರೋಗ್ಯದ ಸಾರಾಂಶ',
+    report:'ಆರೋಗ್ಯ ವರದಿ', lastRecord:'ಕೊನೆಯ ದಾಖಲೆ: -',
+    scan:'QR ಸ್ಕ್ಯಾನ್', lastScan:'ಕೊನೆಯ ಸ್ಕ್ಯಾನ್: -',
+    snapsafe:'SnapSAFE', snapsafeSub:'ಭದ್ರತಾ ಸಮಸ್ಯೆಗಳನ್ನು ವರದಿ ಮಾಡಿ',
+    findDoctor:'ಡಾಕ್ಟರ್ ಹುಡುಕಿ', findDocSub:'ಹತ್ತಿರದ ಕ್ಲಿನಿಕ್‌ಗಳು',
+    news:'ಸುದ್ದಿಗಳು', newsSub:'ಆರೋಗ್ಯ ಅಪ್ಡೇಟ್‌ಗಳು',
+    helplines:'ಹೆಲ್ಪ್‌ಲೈನ್ಸ್', helpSub:'ತುರ್ತು ಸಂಪರ್ಕಗಳು',
+    recreation:'ಮನರಂಜನಾ ಕೇಂದ್ರ', recSub:'ಸ್ಥಳೀಯ ಚಟುವಟಿಕೆಗಳು',
+    talk:'MediMitraಗೆ ಮಾತನಾಡಿ', talkSub:'ಸಹಾಯ ಚಾಟ್',
+    info:'ತ್ವರಿತ ಮಾಹಿತಿ', infoSub:'ಗೈಡ್‌ಗಳು & FAQs',
+    vacc:'ರೋಗ ನಿರೋಧಕ ಹುಳು', vaccSub:'ನೋಂದಣಿಗಳು & ಪ್ರಮಾಣಪತ್ರಗಳು',
+    voiceTitle:'ವಾಯ್ಸ್ ರೆಕಾರ್ಡರ್', voiceSub:'ಆರೋಗ್ಯ ವಿಶ್ಲೇಷಣೆಗೆ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ದಾಖಲೆ ಮಾಡಿ',
+    photoLabel:'ಆರೋಗ್ಯ ಫೋಟೋ ಅಪ್ಲೋಡ್ ಮಾಡಿ',
+    staffTitle:'ಮೆಡಿಕಲ್ ಸ್ಟಾಫ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್', staffSub:'ಮೈಸಾಂಸಿನ ಆರೋಗ್ಯದ ದಾಖಲೆಯನ್ನು ನಿರ್ವಹಿಸಿ',
+    manageTitle:'ಮೈಗ್ರಂಟ್ ನಿರ್ವಹಣೆ', staffHint:'ಮಾತ್ರ ಮೆಡಿಕಲ್ ಸ್ಟಾಫ್ ರಾಜ್ಯವನ್ನು ಬದಲಿಸಬಹುದು; ಮೈಗ್ರಂಟ್‌ಗಳು ತಮ್ಮವನ್ನಷ್ಟೇ ನೋಡುತ್ತಾರೆ.',
+    colName:'ಹೆಸರು', colHealth:'ಆರೋಗ್ಯ', colStatus:'ಸ್ಥಿತಿ', colActions:'ಕ್ರಿಯೆಗಳು',
+    navHome:'ಹോಮ್', navQR:'ನನ್ನ QR', navNotifs:'ಅಧಿಸೂಚನೆಗಳು', navProfile:'ಪ್ರೊಫೈಲ್'
+  }
+};
+
+let currentLang = 'en';
+const el = id => document.getElementById(id);
+
+/* ---------- initialize UI ---------- */
+function applyTranslations(){
+  const t = i18n[currentLang];
+  if(!t) return;
+  el('appName').innerText = t.appName;
+  el('welcome').innerText = t.welcome;
+  el('subWelcome').innerText = t.subWelcome;
+  el('report').innerText = t.report; el('lastRecord').innerText = t.lastRecord;
+  el('scan').innerText = t.scan; el('lastScan').innerText = t.lastScan;
+  el('snapsafe').innerText = t.snapsafe; el('snapsafeSub').innerText = t.snapsafeSub;
+  el('findDoctor').innerText = t.findDoctor; el('findDocSub').innerText = t.findDocSub;
+  el('news').innerText = t.news; el('newsSub').innerText = t.newsSub;
+  el('helplines').innerText = t.helplines; el('helpSub').innerText = t.helpSub;
+  el('recreation').innerText = t.recreation; el('recSub').innerText = t.recSub;
+  el('talk').innerText = t.talk; el('talkSub').innerText = t.talkSub;
+  el('info').innerText = t.info; el('infoSub').innerText = t.infoSub;
+  el('vacc').innerText = t.vacc; el('vaccSub').innerText = t.vaccSub;
+  el('voiceTitle').innerText = t.voiceTitle; el('voiceSub').innerText = t.voiceSub;
+  el('photoLabel').innerText = t.photoLabel;
+  el('staffTitle').innerText = t.staffTitle; el('staffSub').innerText = t.staffSub;
+  el('manageTitle').innerText = t.manageTitle; el('staffHint').innerText = t.staffHint;
+  el('colName').innerText = t.colName; el('colHealth').innerText = t.colHealth; el('colStatus').innerText = t.colStatus; el('colActions').innerText = t.colActions;
+  el('navHome').innerText = t.navHome; el('navQR').innerText = t.navQR; el('navNotifs').innerText = t.navNotifs; el('navProfile').innerText = t.navProfile;
+}
+
+/* ---------- sample migrant data (staff only) ---------- */
+let migrants = [
+  {id:1,name:'Raju',health:'Stable',status:'ok'},
+  {id:2,name:'Sita',health:'Fever',status:'danger'},
+  {id:3,name:'Ahmed',health:'Under observation',status:'obs'}
+];
+
+function renderMigrantTable(){
+  const body = el('migrantBody'); body.innerHTML='';
+  migrants.forEach(m=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${m.name}</td><td>${m.health}</td>
+    <td>${renderStatus(m.status)}</td>
+    <td>
+      <select onchange="changeStatus(${m.id},this.value)">
+        <option value="ok">Fit to Travel/Stay</option>
+        <option value="obs">Under Observation</option>
+        <option value="danger">Needs Medical Assistance</option>
+      </select>
+    </td>`;
+    body.appendChild(tr);
+    // set select
+    tr.querySelector('select').value = m.status;
+  });
+}
+
+function renderStatus(s){
+  if(s==='ok') return <span class="tag ok">Fit</span>;
+  if(s==='obs') return <span class="tag obs">Observation</span>;
+  return <span class="tag danger">Needs Assistance</span>;
+}
+
+function changeStatus(id,val){
+  // Only staff can perform; we check flag
+  if(!isStaffLogged){ alert('Only staff can change status'); return; }
+  const m = migrants.find(x=>x.id===id);
+  if(m){ m.status=val; renderMigrantTable(); }
+}
+
+/* ---------- view switching & staff auth ---------- */
+let currentView = 'migrant'; // 'migrant' or 'staff'
+let isStaffLogged = false;
+
+el('lang').addEventListener('change', (e)=>{ currentLang=e.target.value; applyTranslations(); });
+
+el('migrantViewBtn').addEventListener('click', ()=>{ switchTo('migrant'); });
+el('staffViewBtn').addEventListener('click', ()=>{ openLogin(); });
+
+function switchTo(view){
+  currentView = view;
+  if(view==='migrant'){ el('staffArea').style.display='none'; }
+  else{ if(isStaffLogged) el('staffArea').style.display='block'; else openLogin(); }
+}
+
+function openLogin(){
+  el('loginModal').classList.add('show');
+  el('staffUser').value=''; el('staffPass').value='';
+}
+function closeLogin(){ el('loginModal').classList.remove('show'); }
+function doStaffLogin(){
+  const u = el('staffUser').value.trim(), p = el('staffPass').value.trim();
+  // Simple demo credentials. In a real app, replace with secure auth.
+  if(u==='staff' && p==='medimitra123'){ isStaffLogged=true; el('loginModal').classList.remove('show'); el('staffArea').style.display='block'; renderMigrantTable(); alert('Staff logged in'); }
+  else{ alert('Invalid credentials — demo use: user "staff", password "medimitra123"'); }
+}
+function logoutStaff(){ isStaffLogged=false; el('staffArea').style.display='none'; alert('Logged out'); }
+
+/* ---------- simple actions (placeholders) ---------- */
+function openReport(){ alert('Open Report Health flow (placeholder)'); }
+function openScan(){ alert('Open QR Scanner (placeholder)'); }
+function openSnapSafe(){ alert('SnapSAFE — report a safety issue (placeholder)'); }
+function openFindDoctor(){ alert('Find a Doctor (placeholder)'); }
+function openNews(){ alert('News (placeholder)'); }
+function openHelplines(){ alert('Helplines (placeholder)'); }
+function openRecreation(){ alert('Recreation (placeholder)'); }
+function openTalk(){ alert('Talk to MediMitra (chat placeholder)'); }
+function openInfo(){ alert('Quick Info (placeholder)'); }
+function openVaccination(){ alert('Vaccination (placeholder)'); }
+function goHome(){ window.scrollTo({top:0,behavior:'smooth'}); }
+function openQR(){ alert('Open My QR (placeholder)'); }
+function openNotifications(){ alert('Notifications (placeholder)'); }
+function openProfile(){ alert('Open Profile (placeholder)'); }
+
+/* ---------- notifications badge demo ---------- */
+let notifCount = 20;
+el('notifBadge').innerText = notifCount;
+
+/* ---------- migration of language on load ---------- */
+applyTranslations();
+
+/* ---------- add dummy migrant (staff) ---------- */
+function addDummy(){ const id = migrants.length+1; migrants.push({id,name:'User'+id,health:'Checkup pending',status:'obs'}); renderMigrantTable(); }
+
+/* ---------- voice recorder (basic) ---------- */
+let recorder, audioChunks = [], audioBlob, audioUrl;
+const recBtn = el('recBtn'), playBtn = el('playBtn');
+recBtn.addEventListener('click', async ()=> {
+  if(recBtn.dataset.state !== 'recording'){
+    // start recording
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert('Recording not supported in this browser'); return; }
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder = new MediaRecorder(stream);
+    audioChunks=[];
+    recorder.ondataavailable = e => audioChunks.push(e.data);
+    recorder.onstop = ()=> {
+      audioBlob = new Blob(audioChunks,{type:'audio/webm'});
+      audioUrl = URL.createObjectURL(audioBlob);
+      playBtn.disabled=false;
+      recBtn.innerText = translate('recStop','Stop');
+      recBtn.dataset.state='stopped';
+    };
+    recorder.start();
+    recBtn.innerText = translate('recRec','Recording...');
+    recBtn.dataset.state='recording';
+    playBtn.disabled=true;
+  } else {
+    // stop
+    recorder.stop();
+    recBtn.innerText = translate('recStart','Start');
+    recBtn.dataset.state='idle';
+  }
+});
+
+playBtn.addEventListener('click', ()=>{
+  if(!audioUrl){ alert('No recording'); return; }
+  const a = new Audio(audioUrl); a.play();
+});
+
+/* translation helper for small untranslated phrases */
+function translate(key, fallback){
+  // quick mapping for record button text in different langs
+  const map = {
+    recStart:{en:'Start',hi:'प्रारम्भ',ta:'துவங்கு',te:'ప్రారంభించు',ml:'ആരംഭിക്കുക',kn:'ಆರಂಭಿಸಿ'},
+    recRec:{en:'Recording...',hi:'रिकॉर्ड हो रहा है...',ta:'பதிவு செய்யப்படுகிறது...',te:'రికార్డింగ్...',ml:'റെക്കോർഡ് ചെയ്യുന്നു...',kn:'ರೆಕಾರ್ಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...'},
+    recStop:{en:'Stop',hi:'रोकें',ta:'நிறுத்து',te:'నివ్వండి',ml:'നിർത്തുക',kn:'ನಿಲ್ಲಿಸಿ'}
+  };
+  if(map[key]) return map[key][currentLang] || fallback;
+  return fallback;
+}
+
+/* ---------- small UI polish: set today's date ---------- */
+(function setDate(){
+  const d = new Date(); const opts = {day:'numeric',month:'short',year:'numeric'};
+  el('today').innerText = new Intl.DateTimeFormat('en-GB',opts).format(d);
+})();
+
+/* ---------- small safety: disable play until recording ---------- */
+playBtn.disabled = true;
+
+/* ---------- initialize migrant view ---------- */
+switchTo('migrant');
+
+</script>
+</body>
+</html>
